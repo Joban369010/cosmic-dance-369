@@ -1,0 +1,1560 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Akṣara-Prakṛti: The Cosmic Dance</title>
+    <meta name="description"
+        content="A cinematic journey from the void of Akṣara to the vibrant manifestation of Prakṛti. Experience the cosmic dance of creation.">
+    <link rel="icon" type="image/png" href="assets/favicon.png">
+    <style>
+        html,
+        body {
+            margin: 0;
+            height: 100%;
+            background: #000;
+            overflow: hidden;
+            font-family: 'Cinzel', serif;
+        }
+
+        #loading {
+            position: fixed;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            color: #dcdcdc;
+            font-size: 14px;
+            letter-spacing: 2px;
+            background: #000;
+            z-index: 100;
+            transition: opacity 0.5s;
+        }
+
+        #ui-layer {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 50;
+            pointer-events: none;
+            mix-blend-mode: screen;
+        }
+
+        #timeline-container {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            position: relative;
+            pointer-events: auto;
+            cursor: pointer;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        #timeline-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ffd700, #ffaa00);
+            width: 0%;
+            box-shadow: 0 0 10px #ffd700;
+            transition: width 0.1s linear;
+        }
+
+        #time-display {
+            color: #ffd700;
+            font-size: 12px;
+            margin-top: 8px;
+            text-shadow: 0 0 5px #000;
+            font-family: monospace;
+        }
+
+        #btn-start {
+            pointer-events: auto;
+            background: transparent;
+            border: 1px solid rgba(255, 215, 0, 0.5);
+            color: #ffd700;
+            padding: 15px 40px;
+            font-size: 18px;
+            cursor: pointer;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            font-family: inherit;
+            transition: all 0.5s;
+        }
+
+        #btn-start:hover {
+            background: rgba(255, 215, 0, 0.1);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+            text-shadow: 0 0 8px #ffd700;
+        }
+
+        #overlay-start {
+            position: fixed;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 60;
+            transition: opacity 1s;
+        }
+
+        #narrative {
+            position: fixed;
+            top: 15%;
+            width: 100%;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.95);
+            font-size: 24px;
+            text-shadow: 0 0 20px #ffd700;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 1.5s;
+            letter-spacing: 2px;
+            font-weight: 300;
+        }
+
+        #sub-narrative {
+            font-size: 16px;
+            color: rgba(200, 200, 255, 0.7);
+            margin-top: 10px;
+            letter-spacing: 1px;
+        }
+
+        #titleText {
+            opacity: 0;
+            transition: opacity 2s ease;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2.5em;
+            color: #000;
+            font-family: 'Cinzel', serif;
+            z-index: 1000;
+            text-align: center;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+            width: 100%;
+            pointer-events: none;
+            font-weight: 500;
+            letter-spacing: 2px;
+        }
+
+        button#btn-play {
+            pointer-events: auto;
+            background: transparent;
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            color: #ffd700;
+            padding: 5px 15px;
+            font-size: 14px;
+            cursor: pointer;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            font-family: inherit;
+            margin-top: 10px;
+            transition: all 0.3s;
+        }
+
+        button#btn-play:hover {
+            background: rgba(255, 215, 0, 0.1);
+            border-color: rgba(255, 215, 0, 0.8);
+        }
+
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+    </style>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.163.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.163.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+
+<body>
+    <div id="loading">INITIALIZING COSMIC ENGINE...</div>
+    <div id="overlay-start"><button id="btn-start">Witness the Dance</button></div>
+    <div id="titleText">When Prakriti Danced, All Became.</div>
+    <div id="narrative">
+        <div id="main-text"></div>
+        <div id="sub-text"></div>
+    </div>
+    <div id="ui-layer">
+        <div id="timeline-container">
+            <div id="timeline-fill"></div>
+        </div>
+        <div id="time-display">00:00 / 02:30</div>
+        <button id="btn-play">PAUSE</button>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+        const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+        const clamp01 = (x) => clamp(x, 0, 1);
+        const lerp = (a, b, t) => a + (b - a) * t;
+        const smoothstep = (min, max, value) => { const x = clamp01((value - min) / (max - min)); return x * x * (3 - 2 * x); };
+        const glslNoise = `
+            vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+            vec2 mod289(vec2 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+            vec3 permute(vec3 x) { return mod289(((x*34.0)+1.0)*x); }
+            float snoise(vec2 v) {
+                const vec4 C = vec4(0.211324865405187, 0.366025403784439, -0.577350269189626, 0.024390243902439);
+                vec2 i  = floor(v + dot(v, C.yy) );
+                vec2 x0 = v - i + dot(i, C.xx);
+                vec2 i1; i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+                vec4 x12 = x0.xyxy + C.xxzz;
+                x12.xy -= i1;
+                i = mod289(i);
+                vec3 p = permute( permute( i.y + vec3(0.0, i1.y, 1.0 )) + i.x + vec3(0.0, i1.x, 1.0 ));
+                vec3 m = max(0.5 - vec3(dot(x0,x0), dot(x12.xy,x12.xy), dot(x12.zw,x12.zw)), 0.0);
+                m = m*m ; m = m*m ;
+                vec3 x = 2.0 * fract(p * C.www) - 1.0;
+                vec3 h = abs(x) - 0.5;
+                vec3 ox = floor(x + 0.5);
+                vec3 a0 = x - ox;
+                m *= 1.79284291400159 - 0.85373472095314 * ( a0*a0 + h*h );
+                vec3 g;
+                g.x  = a0.x  * x0.x  + h.x  * x0.y;
+                g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+                return 130.0 * dot(m, g);
+            }
+        `;
+
+        const CONFIG = { duration: 300, bloom: { strength: 1.8, radius: 0.6, threshold: 0.01 } };
+
+        // STEP 1: CONSTANT
+        const FLUTE_INPOINT = 0; // 0 for testing, was 130
+
+        let app = { time: 0, isPlaying: false, loaded: false };
+        window.app = app; // Expose for debugging
+
+        // --- AUDIO ENGINE ---
+        const Audio = {
+            ctx: null, master: null,
+            droneOsc: null, droneGain: null,
+            droneHarmonic: null,
+            droneHarmonic: null,
+            // theme: new window.Audio('assets/theme.mp3'), // FILE MISSING
+            theme: null, // Disabled to prevent 404
+            flute: (() => {
+                // Main Flute Audio
+                const audioPath = 'assets/krishna-flute-hindu-music-450217.mp3';
+                const a = new window.Audio(audioPath);
+
+                a.onerror = (e) => {
+                    console.error("Audio Error:", e);
+                    // Minimal persistent error for totally broken paths
+                    const err = document.createElement('div');
+                    err.style.cssText = 'position:fixed; top:10px; left:10px; color:red; background:rgba(0,0,0,0.8); padding:10px; z-index:9999; border:1px solid red;';
+                    err.innerHTML = `<strong>AUDIO TRAP</strong><br>Failed to load: ${audioPath}<br>Status: Check file existence.`;
+                    document.body.appendChild(err);
+                };
+                return a;
+            })(),
+            krishnaPlayed: false,
+            init: () => {
+                if (Audio.ctx) return;
+
+                // 1. Audio Element Config (Reuse the one created above to ensure loading started)
+                const a = Audio.flute;
+                a.loop = true;
+                a.volume = 1.0;
+                a.muted = false;
+                a.preload = "auto";
+                // a.crossOrigin = "anonymous"; // CAUSES ERROR ON LOCAL FILE (Double Click)
+
+                // Webkit/Blink bug fix: preservePitch can sometimes cause silence if rate changes (which we aren't doing, but good safety)
+                a.preservesPitch = false;
+                a.mozPreservesPitch = false;
+
+                window.DEBUG_AUDIO = a; // Allow access in console: window.DEBUG_AUDIO.play()
+
+                // 2. Web Audio Nodes
+                Audio.ctx = new (window.AudioContext || window.webkitAudioContext)();
+
+                Audio.master = Audio.ctx.createGain();
+                Audio.master.gain.value = 0.9;
+                Audio.master.connect(Audio.ctx.destination);
+
+                Audio.analyser = Audio.ctx.createAnalyser();
+                Audio.analyser.fftSize = 128; // Smaller FFT = Higher framerate
+                Audio.freqData = new Uint8Array(Audio.analyser.frequencyBinCount);
+
+                // 3. Connect: Visible AND Audible
+                // 3. Connect: Visible AND Audible
+                // HYBRID MODE: Try to connect Analyzer. If it fails (CORS/File Protocol), 
+                // fall back to simple playback so sound still works.
+                // 3. Connect: VS CODE / LOCAL FILE SAFE MODE
+                // We DO NOT connect the flute to the Web Audio Graph.
+                // This ensures it plays directly to speakers (HTML5 Audio) and ignores CORS/Tainting issues.
+                // Visuals will use the fallback procedural animation in the update loop.
+                console.log("SAFE MODE: Flute playing directly to speakers (No Web Audio Analysis)");
+                /*
+                try {
+                    const fluteSource = Audio.ctx.createMediaElementSource(Audio.flute);
+                    fluteSource.connect(Audio.master);
+                    try { fluteSource.connect(Audio.analyser); } catch(e) {}
+                } catch(e) { console.warn("Routing skipped", e); }
+                */
+
+                // --- DYNAMIC TIMELINE SETUP ---
+                const setupTimeline = () => {
+                    const dur = Audio.flute.duration;
+                    if (!dur || !isFinite(dur)) return;
+
+                    CONFIG.duration = dur + 15; // User requested +15s silence
+
+                    // Dynamic Starts relative to Audio
+                    // STEP 4: ALIGN VISUALS (Prakriti Dance = Flute Start = 0)
+                    CONFIG.KRISHNA_START = 0;
+                    CONFIG.SILENCE_START = dur;
+                    CONFIG.SILENCE_END = dur + 15;
+
+                    // Derived Stillness window
+                    CONFIG.STILL_START = CONFIG.KRISHNA_START + 20;
+                    CONFIG.STILL_END = CONFIG.STILL_START + 15;
+
+                    console.log("Audio Timeline Ready (Robust):", CONFIG);
+                };
+
+                Audio.flute.addEventListener('loadedmetadata', setupTimeline);
+                if (Audio.flute.readyState >= 1) setupTimeline();
+
+                // USER PATCH C: DISABLE DRONE FORCEFULLY
+                // Audio.startDrone();
+            },
+            startDrone: () => {
+                // Audio.theme.play().catch(e => console.warn("Theme muted for debugging", e));
+
+                // Low drone (55Hz = A1)
+                Audio.droneOsc = Audio.ctx.createOscillator();
+                Audio.droneOsc.type = 'sine';
+                Audio.droneOsc.frequency.value = 55;
+                Audio.droneGain = Audio.ctx.createGain();
+
+                // USER REQUEST FIX 2: TINY GAIN (Kill Vibration)
+                Audio.droneGain.gain.value = 0.005;
+
+                Audio.droneOsc.connect(Audio.droneGain);
+                Audio.droneGain.connect(Audio.master);
+                // Audio.droneOsc.start(); // Temporarily disabled if needed, but user said gain 0.005 OR disable. Gain is safer to keep code valid.
+                Audio.droneOsc.start();
+
+                // Secondary drone (Harmonic)
+                const osc2 = Audio.ctx.createOscillator();
+                osc2.type = 'triangle';
+                osc2.frequency.value = 110;
+                const g2 = Audio.ctx.createGain();
+                g2.gain.value = 0.0;
+                osc2.connect(g2);
+                g2.connect(Audio.master);
+                osc2.start();
+                Audio.droneHarmonic = g2;
+            },
+            playChime: (freq = 523.25, dur = 2) => {
+                if (!Audio.ctx) return;
+                const osc = Audio.ctx.createOscillator();
+                osc.frequency.value = freq;
+                const g = Audio.ctx.createGain();
+                g.gain.value = 0.1;
+                osc.connect(g); g.connect(Audio.master);
+                osc.start();
+                g.gain.exponentialRampToValueAtTime(0.001, Audio.ctx.currentTime + dur);
+                osc.stop(Audio.ctx.currentTime + dur);
+            },
+            update: (t) => {
+                if (!Audio.ctx) return;
+
+                const kStart = CONFIG?.KRISHNA_START || 135; // Safe access
+
+                // Volume automation for procedural drone
+                let droneVol = 0.0;
+
+                // MUTE DRONE COMPLETELY WHEN FLUTE STARTS
+                // MUTE DRONE COMPLETELY WHEN FLUTE STARTS (or always, per user request to remove vibrations)
+                // PATCH 2: Hard Silence
+                if (true) {
+                    droneVol = 0.0;
+                } else if (t >= kStart || Audio.krishnaPlayed) {
+                    // ... old logic preserved but unreachable ...
+                    droneVol = 0.0;
+                } else if (t < 5) {
+                    droneVol = lerp(0.05, 0.2, t / 5);
+                } else if (t < 50) {
+                    droneVol = 0.2;
+                } else if (t < 70) {
+                    droneVol = 0.3;
+                } else if (t < kStart) {
+                    droneVol = 0.1;
+                }
+
+                // STEP 3: DISABLE RE-SEEK (Since we start at 130 now)
+                /*
+                if (t >= kStart && !Audio.krishnaPlayed) {
+                     // ... logic removed ...
+                }
+                */
+
+                // Fast ducking if silenced
+                const rampTime = (droneVol === 0.0) ? 0.02 : 0.1;
+                if (Audio.droneGain) Audio.droneGain.gain.setTargetAtTime(droneVol, Audio.ctx.currentTime, rampTime);
+
+                // Harmonic swell (Disable during Krishna)
+                let harm = 0;
+                if (t > 50 && t < 80) harm = 0.05 * Math.sin(t);
+                if (t >= kStart) harm = 0;
+
+                if (Audio.droneHarmonic) Audio.droneHarmonic.gain.setTargetAtTime(Math.abs(harm), Audio.ctx.currentTime, 0.1);
+
+                // Theme Fade Out
+                if (Audio.theme && t > 135) {
+                    Audio.theme.volume = Math.max(0, 0.4 * (1 - (t - 135) / 15));
+                }
+            }
+        };
+
+
+        const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+        renderer.toneMapping = THREE.ReinhardToneMapping;
+        renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.body.appendChild(renderer.domElement);
+
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x000000, 0.002);
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 50000);
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true; controls.dampingFactor = 0.05;
+
+        // FADE PLANE
+        const fadeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide });
+        const fadeGeo = new THREE.PlaneGeometry(200, 200);
+        const fadePlane = new THREE.Mesh(fadeGeo, fadeMat);
+        fadePlane.position.set(0, 0, -10); fadePlane.renderOrder = 9999;
+        camera.add(fadePlane); scene.add(camera);
+
+        const composer = new EffectComposer(renderer);
+        composer.addPass(new RenderPass(scene, camera));
+        const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.5, 0.4, 0.85);
+        Object.assign(bloomPass, CONFIG.bloom);
+        composer.addPass(bloomPass);
+
+        const texLoader = new THREE.TextureLoader();
+        const earthTex = texLoader.load('assets/earth_texture.png');
+        const galaxyTex = texLoader.load('assets/spiral_galaxy.png');
+        const cloudsAlphaTex = texLoader.load('assets/clouds_transparent.png');
+
+
+
+        const cityLightsTex = (() => {
+            const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 512, 256);
+            for (let i = 0; i < 3000; i++) {
+                if (Math.random() > 0.6) {
+                    const x = Math.random() * 512; const y = Math.random() * 256;
+                    if (Math.abs(y - 128) < 50 && Math.random() > 0.3) continue;
+                    ctx.fillStyle = `rgba(255,220,100,${Math.random()})`; ctx.fillRect(x, y, 1, 1);
+                }
+            }
+            return new THREE.CanvasTexture(c);
+        })();
+
+        const createGlowTexture = () => {
+            const c = document.createElement("canvas"); c.width = 64; c.height = 64;
+            const ctx = c.getContext("2d");
+            const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.4, "rgba(255,200,50,0.5)"); g.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+        };
+        const glowTex = createGlowTexture();
+
+        function createMilkyWayBand() {
+            const bandCount = 9000;              // dust density
+            const coreCount = 2500;              // core density
+            const R = 850;                       // sky radius
+
+            const pos = new Float32Array((bandCount + coreCount) * 3);
+            const col = new Float32Array((bandCount + coreCount) * 3);
+            const size = new Float32Array(bandCount + coreCount);
+
+            // Helper: random normal-ish spread using sum of uniforms (cheap gaussian-like)
+            const randN = (s = 1) => {
+                let u = 0;
+                for (let i = 0; i < 4; i++) u += Math.random();
+                return (u - 2) * 0.5 * s;
+            };
+
+            let i3 = 0;
+            let i1 = 0;
+
+            // ----- Dust band -----
+            for (let i = 0; i < bandCount; i++) {
+                const theta = Math.random() * Math.PI * 2;      // around sky
+                const band = randN(0.18);                        // thickness (smaller = thinner band)
+
+                // Band oriented on XZ with slight tilt
+                const y = band * R;
+                const x = Math.cos(theta) * Math.sqrt(R * R - y * y);
+                const z = Math.sin(theta) * Math.sqrt(R * R - y * y);
+
+                // Subtle tilt to avoid “flat ring”
+                const tilt = 0.22;
+                const yt = y * Math.cos(tilt) - z * Math.sin(tilt);
+                const zt = y * Math.sin(tilt) + z * Math.cos(tilt);
+
+                pos[i3++] = x;
+                pos[i3++] = yt;
+                pos[i3++] = zt;
+
+                // Brightness profile: denser at center line, softer off-band
+                const b = 0.25 + Math.max(0, 0.75 - Math.abs(band) * 3.2);
+
+                // Slight warm/cool mix
+                const warm = 0.6 + Math.random() * 0.4;
+                col[i1++] = b * (0.85 * warm);
+                col[i1++] = b * (0.90);
+                col[i1++] = b * (1.00 - 0.15 * warm);
+
+                size[i] = 0.8 + Math.random() * 1.8;
+            }
+
+            // ----- Galactic core (a bright “bulge” region) -----
+            // Put core around some direction (change coreTheta to rotate where core appears)
+            const coreTheta = 1.2; // radians
+            for (let i = 0; i < coreCount; i++) {
+                // tighter spread around core
+                const t = coreTheta + randN(0.22);
+                const band = randN(0.10);
+
+                const y = band * R;
+                const x = Math.cos(t) * Math.sqrt(R * R - y * y);
+                const z = Math.sin(t) * Math.sqrt(R * R - y * y);
+
+                const tilt = 0.22;
+                const yt = y * Math.cos(tilt) - z * Math.sin(tilt);
+                const zt = y * Math.sin(tilt) + z * Math.cos(tilt);
+
+                pos[i3++] = x;
+                pos[i3++] = yt;
+                pos[i3++] = zt;
+
+                const b = 0.65 + Math.random() * 0.6; // brighter
+                col[i1++] = b * 1.15;
+                col[i1++] = b * 1.05;
+                col[i1++] = b * 0.85;
+
+                size[bandCount + i] = 1.2 + Math.random() * 2.8;
+            }
+
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+            geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+            geo.setAttribute("size", new THREE.BufferAttribute(size, 1));
+
+            // PointsMaterial doesn’t natively use per-point size unless shader.
+            // But it still looks great with vertex colors + additive glow.
+            const mat = new THREE.PointsMaterial({
+                size: 1.4,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.42,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+
+            const pts = new THREE.Points(geo, mat);
+            pts.frustumCulled = false;
+            return pts;
+        }
+
+        // --- ENTITIES ---
+        const aksaraMat = new THREE.ShaderMaterial({
+            uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color(1.0, 0.8, 0.2) } },
+            vertexShader: `varying vec2 vUv; varying vec3 vPos; void main() { vUv = uv; vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+            fragmentShader: `uniform float uTime; uniform vec3 uColor; varying vec2 vUv; ${glslNoise} void main() { vec2 uv = vUv - 0.5; float r = length(uv); float ang = atan(uv.y, uv.x); float n = snoise(vec2(r * 10.0 - uTime * 2.0, ang * 5.0 + uTime)); float ring = smoothstep(0.4, 0.0, abs(r - 0.25 + n * 0.02)); float core = smoothstep(0.15, 0.1, r); vec3 col = uColor * (ring * 2.0 + core * 5.0); gl_FragColor = vec4(col, ring + core); }`,
+            transparent: true, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+        });
+        const aksaraObj = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), aksaraMat);
+        scene.add(aksaraObj);
+
+        // --- STARFIELD (NEW VISUAL) ---
+        const starsGeo = new THREE.BufferGeometry();
+        const starsPos = new Float32Array(2000 * 3);
+        const starsSpeed = new Float32Array(2000); // Optimize: speed attribute
+        for (let i = 0; i < 2000; i++) {
+            starsPos[i * 3] = (Math.random() - 0.5) * 1000;
+            starsPos[i * 3 + 1] = (Math.random() - 0.5) * 1000;
+            starsPos[i * 3 + 2] = (Math.random() - 0.5) * 1000;
+            starsSpeed[i] = Math.random() * 0.5;
+        }
+        starsGeo.setAttribute('position', new THREE.BufferAttribute(starsPos, 3));
+        const starsMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.7, transparent: true, opacity: 0.8 });
+        const starField = new THREE.Points(starsGeo, starsMat);
+        scene.add(starField);
+
+        const milkyWay = createMilkyWayBand();
+        milkyWay.rotation.x = 0.04; // Gentle tilt
+        scene.add(milkyWay);
+
+        const JOINTS = 13; const J = { head: 0, neck: 1, chest: 2, pelvis: 3, lS: 4, lE: 5, lH: 6, rS: 7, rE: 8, rH: 9, lK: 10, rK: 11, c: 12 };
+        const jPos = new Float32Array(JOINTS * 3);
+        // OPTIMIZATION: Allocating reuse vectors
+        const jPosLocal = new Float32Array(JOINTS * 3);
+
+        const bodyGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(800 * 3), 3));
+        const bodyMat = new THREE.PointsMaterial({ size: 0.5, map: glowTex, color: 0xffaa00, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+        const bodySys = new THREE.Points(bodyGeo, bodyMat);
+        scene.add(bodySys);
+        class Trail {
+            constructor(color, length = 200) {
+                this.len = length; this.geo = new THREE.BufferGeometry();
+                const pos = new Float32Array(length * 3); this.geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+                this.mesh = new THREE.Line(this.geo, new THREE.LineBasicMaterial({ color: color, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending }));
+                scene.add(this.mesh);
+            }
+            update(x, y, z, alpha) {
+                const arr = this.geo.attributes.position.array;
+                for (let i = this.len - 1; i > 0; i--) { arr[i * 3] = arr[(i - 1) * 3]; arr[i * 3 + 1] = arr[(i - 1) * 3 + 1]; arr[i * 3 + 2] = arr[(i - 1) * 3 + 2]; }
+                arr[0] = x; arr[1] = y; arr[2] = z;
+                this.geo.attributes.position.needsUpdate = true; this.mesh.material.opacity = alpha * 0.6;
+            }
+        }
+        const trailHands = [new Trail(0xff00ff), new Trail(0x00ffff)];
+        const trailFeet = [new Trail(0xffff00), new Trail(0xffff00)];
+        const spark = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 16), new THREE.MeshBasicMaterial({ color: 0xffaa00, transparent: true }));
+        scene.add(spark);
+
+        const holeGeo = new THREE.SphereGeometry(3, 32, 32); const holeMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+        const blackHole = new THREE.Mesh(holeGeo, holeMat); blackHole.visible = false; scene.add(blackHole);
+        const bhGlowGeo = new THREE.RingGeometry(3.1, 5.0, 64); const bhGlowMat = new THREE.MeshBasicMaterial({ color: 0xffcc88, side: THREE.DoubleSide, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending });
+        const bhGlow = new THREE.Mesh(bhGlowGeo, bhGlowMat); bhGlow.rotation.x = Math.PI / 2; blackHole.add(bhGlow);
+
+        const galaxyMat = new THREE.MeshBasicMaterial({ map: galaxyTex, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+        const galPlane = new THREE.Mesh(new THREE.PlaneGeometry(200, 120), galaxyMat);
+        galPlane.rotation.x = -Math.PI / 2; galPlane.visible = false; scene.add(galPlane);
+
+        const GAL_COUNT = 20000; const galGeo = new THREE.BufferGeometry(); const galPos = new Float32Array(GAL_COUNT * 3); const galCol = new Float32Array(GAL_COUNT * 3);
+        const galColors = [new THREE.Color(0.2, 0.5, 1), new THREE.Color(1, 0.6, 0.2), new THREE.Color(0.8, 0.2, 0.5)];
+        for (let i = 0; i < GAL_COUNT; i++) {
+            const angle = Math.random() * Math.PI * 2; const radius = Math.pow(Math.random(), 0.5) * 80 + 5;
+            const finalAngle = angle + radius * 0.5 + (Math.floor(Math.random() * 3) / 3) * Math.PI * 2;
+            galPos[i * 3] = Math.cos(finalAngle) * radius; galPos[i * 3 + 1] = (Math.random() - 0.5) * (radius * 0.15 + 2); galPos[i * 3 + 2] = Math.sin(finalAngle) * radius;
+            const c = galColors[Math.floor(Math.random() * galColors.length)]; galCol[i * 3] = c.r; galCol[i * 3 + 1] = c.g; galCol[i * 3 + 2] = c.b;
+        }
+        galGeo.setAttribute('position', new THREE.BufferAttribute(galPos, 3)); galGeo.setAttribute('color', new THREE.BufferAttribute(galCol, 3));
+        const cosmosObj = new THREE.Points(galGeo, new THREE.PointsMaterial({ size: 0.5, map: glowTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+        cosmosObj.visible = false; scene.add(cosmosObj);
+
+        function createEarthSystem(THREE, opts = {}) {
+            const radius = opts.radius ?? 5.0;
+            const sunDir = opts.sunDir ?? new THREE.Vector3(1, 0, 0).normalize();
+
+            const group = new THREE.Group();
+
+            // ---------- 1) EARTH SURFACE (ShaderMaterial for day/night + ocean spec control) ----------
+            const earthGeo = new THREE.SphereGeometry(radius, 128, 128);
+
+            const earthMat = new THREE.ShaderMaterial({
+                uniforms: {
+                    uSunDir: { value: sunDir.clone() },
+                    uTime: { value: 0 },
+                    uDayColor: { value: new THREE.Color(0.70, 0.78, 0.85) },
+                    uOceanColor: { value: new THREE.Color(0.08, 0.18, 0.35) },
+                    uNightColor: { value: new THREE.Color(0.02, 0.03, 0.05) },
+                    uOceanSpec: { value: 1.00 },
+                    uLandSpec: { value: 0.15 },
+                    uOceanRough: { value: 0.08 },
+                    uLandRough: { value: 0.55 },
+                    uNightLights: { value: 0.6 }
+                },
+                vertexShader: `
+                varying vec3 vPos; varying vec3 vNrm; varying vec3 vViewDir;
+                void main() {
+                    vPos = (modelMatrix * vec4(position, 1.0)).xyz;
+                    vNrm = normalize(normalMatrix * normal);
+                    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+                    vViewDir = normalize(-mv.xyz);
+                    gl_Position = projectionMatrix * mv;
+                }
+                `,
+                fragmentShader: `
+                precision highp float;
+                varying vec3 vPos; varying vec3 vNrm; varying vec3 vViewDir;
+                uniform vec3 uSunDir; uniform float uTime;
+                uniform vec3 uDayColor; uniform vec3 uOceanColor; uniform vec3 uNightColor;
+                uniform float uOceanSpec; uniform float uLandSpec; uniform float uOceanRough; uniform float uLandRough;
+                uniform float uNightLights;
+                float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
+                float landMask(vec3 p){
+                    float lat = asin(clamp(p.y, -1.0, 1.0)); float lon = atan(p.z, p.x);
+                    float n1 = hash(vec2(lon*1.7, lat*2.3)); float n2 = hash(vec2(lon*3.1, lat*4.2));
+                    float n = mix(n1, n2, 0.6); n = smoothstep(0.38, 0.62, n);
+                    float pole = smoothstep(1.1, 0.2, abs(lat)); return n * pole;
+                }
+                float dayFactor(float ndl){ return smoothstep(-0.18, 0.28, ndl); }
+                float specularTerm(vec3 N, vec3 L, vec3 V, float rough){
+                    vec3 H = normalize(L + V); float ndh = max(dot(N, H), 0.0);
+                    float exp = mix(20.0, 300.0, clamp(1.0 - rough, 0.0, 1.0)); return pow(ndh, exp);
+                }
+                void main() {
+                    vec3 N = normalize(vNrm); vec3 L = normalize(uSunDir); vec3 V = normalize(vViewDir);
+                    float ndl = dot(N, L); float day = dayFactor(ndl);
+                    float land = landMask(normalize(vPos));
+                    vec3 baseDay = mix(uOceanColor, uDayColor, land);
+                    float lit = clamp(ndl*0.6 + 0.4, 0.0, 1.0); vec3 dayCol = baseDay * lit;
+                    vec3 nightCol = uNightColor;
+                    float terminatorBoost = smoothstep(-0.05, 0.15, ndl) * (1.0 - day);
+                    float city = hash(normalize(vPos).xz*40.0 + uTime*0.01);
+                    city = smoothstep(0.85, 0.98, city) * land;
+                    nightCol += vec3(1.0, 0.75, 0.45) * city * (0.8 + 0.6*terminatorBoost) * uNightLights;
+                    float rough = mix(uOceanRough, uLandRough, land);
+                    float specI = mix(uOceanSpec, uLandSpec, land);
+                    float spec = specularTerm(N, L, V, rough) * specI * clamp(ndl, 0.0, 1.0);
+                    vec3 col = mix(nightCol, dayCol, day);
+                    col += vec3(1.0) * spec;
+                    float rim = 1.0 - max(dot(N, V), 0.0);
+                    col *= (1.0 - 0.15*pow(rim, 1.6));
+                    gl_FragColor = vec4(col, 1.0);
+                }
+                `
+            });
+            const earth = new THREE.Mesh(earthGeo, earthMat);
+            group.add(earth);
+
+            // ---------- 2) CLOUDS LAYER ----------
+            const cloudsGeo = new THREE.SphereGeometry(radius * 1.012, 128, 128);
+            const cloudsMat = new THREE.ShaderMaterial({
+                transparent: true, depthWrite: false,
+                uniforms: { uSunDir: { value: sunDir.clone() }, uTime: { value: 0 }, uOpacity: { value: 0.28 } },
+                vertexShader: `varying vec3 vN; varying vec3 vPos; void main(){ vN = normalize(normalMatrix * normal); vPos = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+                fragmentShader: `
+                precision highp float; varying vec3 vN; varying vec3 vPos; uniform vec3 uSunDir; uniform float uTime; uniform float uOpacity;
+                float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
+                float cloudNoise(vec3 p){
+                    float lat = asin(clamp(p.y, -1.0, 1.0)); float lon = atan(p.z, p.x);
+                    float t = uTime * 0.02; float n1 = hash(vec2(lon*3.0 + t, lat*4.0)); float n2 = hash(vec2(lon*6.5 + t*1.3, lat*7.2));
+                    float n = mix(n1, n2, 0.55); n = smoothstep(0.62, 0.92, n);
+                    float pole = smoothstep(1.2, 0.25, abs(lat)); return n * pole;
+                }
+                void main(){
+                    vec3 N = normalize(vN); vec3 L = normalize(uSunDir);
+                    float ndl = clamp(dot(N, L), 0.0, 1.0); float clouds = cloudNoise(normalize(vPos));
+                    float alpha = clouds * uOpacity * (0.35 + 0.65*ndl);
+                    float rim = 1.0 - max(dot(N, normalize(-vPos)), 0.0); float silver = pow(rim, 2.0) * ndl * 0.6;
+                    vec3 col = vec3(1.0) * (0.85 + 0.25*ndl) + vec3(0.8,0.9,1.0)*silver;
+                    gl_FragColor = vec4(col, alpha);
+                }
+                `
+            });
+            const clouds = new THREE.Mesh(cloudsGeo, cloudsMat);
+            group.add(clouds);
+
+            // ---------- 3) ATMOSPHERE ----------
+            const atmoGeo = new THREE.SphereGeometry(radius * 1.05, 128, 128);
+            const atmoMat = new THREE.ShaderMaterial({
+                transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending,
+                uniforms: { uSunDir: { value: sunDir.clone() }, uGlow: { value: 1.0 }, uColor: { value: new THREE.Color(0.35, 0.62, 1.0) } },
+                vertexShader: `varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vV = normalize(-mv.xyz); vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * mv; }`,
+                fragmentShader: `
+                    precision highp float;
+                    varying vec3 vN;
+                    varying vec3 vV;
+                    uniform vec3 uSunDir;
+                    uniform float uGlow;
+                    uniform vec3 uColor;
+                    void main(){
+                        vec3 N = normalize(vN);
+                        vec3 V = normalize(vV);
+                        vec3 L = normalize(uSunDir);
+                        float ndl = clamp(dot(N, L), 0.0, 1.0);
+                        float fres = pow(1.0 - max(dot(N, V), 0.0), 2.2);
+                        float a = fres * (0.25 + 0.75*ndl) * uGlow;
+                        gl_FragColor = vec4(uColor, a);
+                    }
+                `
+            });
+            const atmo = new THREE.Mesh(atmoGeo, atmoMat);
+            group.add(atmo);
+
+            group.userData.update = (t, newSunDir) => {
+                earthMat.uniforms.uTime.value = t; cloudsMat.uniforms.uTime.value = t;
+                if (newSunDir) { earthMat.uniforms.uSunDir.value.copy(newSunDir).normalize(); cloudsMat.uniforms.uSunDir.value.copy(newSunDir).normalize(); atmoMat.uniforms.uSunDir.value.copy(newSunDir).normalize(); }
+            };
+            group.userData.earth = earth; group.userData.clouds = clouds; group.userData.atmo = atmo;
+            return group;
+        }
+
+        const sunLight = new THREE.DirectionalLight(0xffffff, 1.5);
+        sunLight.position.set(20, 10, 20); sunLight.castShadow = true; scene.add(sunLight);
+
+        const earthSystem = createEarthSystem(THREE, { radius: 5.0, sunDir: sunLight.position.clone() });
+        const earthGrp = earthSystem; // Alias to match existing code logic
+        earthGrp.position.set(30, 0, 30); scene.add(earthGrp);
+
+
+        const waterGeo = new THREE.SphereGeometry(5.01, 128, 128);
+        const waterMat = new THREE.ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.NormalBlending,
+            uniforms: {
+                uTime: { value: 0 },
+                uSunDir: { value: new THREE.Vector3(1, 0.5, 1).normalize() },
+                uBaseColor: { value: new THREE.Color(0.02, 0.12, 0.22) }, // deep water
+                // VISUAL FIX: Clamp Opacity
+                uOpacity: { value: 0.48 },
+                uFresnelPow: { value: 3.0 },
+                uSpecPower: { value: 220.0 },
+                uSpecStrength: { value: 1.2 },
+                uDepthFade: { value: 2.0 } // higher = fades faster into depth
+            },
+            vertexShader: `
+                varying vec3 vN;
+                varying vec3 vWPos;
+                varying vec3 vV;
+            
+                uniform float uTime;
+            
+                // gentle wave displacement
+                float wave(vec3 p){
+                return sin(p.x*2.0 + uTime*0.8) * 0.03 +
+                        sin(p.z*2.3 + uTime*0.7) * 0.03 +
+                        sin((p.x+p.z)*1.2 + uTime*0.5) * 0.02;
+                }
+            
+                void main(){
+                vec3 pos = position;
+            
+                float w = wave(pos);
+                pos += normal * w;
+            
+                vec4 world = modelMatrix * vec4(pos, 1.0);
+                vWPos = world.xyz;
+            
+                vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+                vV = normalize(-mv.xyz);
+                vN = normalize(normalMatrix * normal);
+            
+                gl_Position = projectionMatrix * mv;
+                }
+            `,
+            fragmentShader: `
+                precision highp float;
+            
+                varying vec3 vN;
+                varying vec3 vWPos;
+                varying vec3 vV;
+            
+                uniform vec3 uSunDir;
+                uniform vec3 uBaseColor;
+                uniform float uOpacity;
+                uniform float uFresnelPow;
+                uniform float uSpecPower;
+                uniform float uSpecStrength;
+                uniform float uDepthFade;
+            
+                void main(){
+                vec3 N = normalize(vN);
+                vec3 V = normalize(vV);
+                vec3 L = normalize(uSunDir);
+            
+                // Fresnel (strong near edges)
+                float fres = pow(1.0 - max(dot(N, V), 0.0), uFresnelPow);
+            
+                // Specular highlight (Blinn-Phong)
+                vec3 H = normalize(L + V);
+                float spec = pow(max(dot(N, H), 0.0), uSpecPower) * uSpecStrength * max(dot(N, L), 0.0);
+            
+                // Depth fade (so it feels like water volume)
+                // Using world Y as "depth feel" (works great visually)
+                float depth = clamp((vWPos.y + 6.0) / 12.0, 0.0, 1.0);  // adjust constants if needed
+                float fade = exp(-uDepthFade * (1.0 - depth));
+            
+                // Color: deep base + fresnel brighten + spec sparkle
+                vec3 col = uBaseColor;
+                col += vec3(0.10, 0.20, 0.30) * fres;   // rim reflection tint
+                col += vec3(1.0) * spec;
+            
+                float alpha = uOpacity * fade;
+                alpha = clamp(alpha + fres*0.18, 0.0, 0.92);
+            
+                gl_FragColor = vec4(col, alpha);
+                }
+            `
+        });
+        const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+        waterMesh.visible = false; earthGrp.add(waterMesh);
+
+        const MIND_LINKS = 1000;
+        const mindGeo = new THREE.BufferGeometry();
+        const mindArr = new Float32Array(MIND_LINKS * 6);
+        mindGeo.setAttribute('position', new THREE.BufferAttribute(mindArr, 3));
+        const mindMat = new THREE.ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+            uniforms: {
+                uTime: { value: 0 },
+                uOpacity: { value: 0.62 },
+                uGlowColor: { value: new THREE.Color(0.55, 0.88, 1.0) },
+                uWaterColor: { value: new THREE.Color(0.02, 0.14, 0.22) },
+                uDepthStrength: { value: 2.2 },
+                uPulseSpeed: { value: 2.2 },
+                uPulseAmount: { value: 0.35 }
+            },
+            vertexShader: `
+                varying float vDepth;
+                varying float vRim;
+                varying float vPulse;
+                uniform float uTime;
+                uniform float uPulseSpeed;
+                uniform float uPulseAmount;
+                void main() {
+                    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+                    float d = clamp((-mv.z) / 55.0, 0.0, 1.0);
+                    vDepth = d;
+                    vec3 N = normalize(normalMatrix * vec3(0.0, 0.0, 1.0));
+                    vec3 V = normalize(-mv.xyz);
+                    vRim = pow(1.0 - max(dot(N, V), 0.0), 2.0);
+                    vPulse = (0.75 + 0.25 * sin(uTime * uPulseSpeed + position.y * 2.0)) * uPulseAmount;
+                    gl_Position = projectionMatrix * mv;
+                }
+            `,
+            fragmentShader: `
+                precision highp float;
+                varying float vDepth;
+                varying float vRim;
+                varying float vPulse;
+                uniform float uOpacity;
+                uniform vec3 uGlowColor;
+                uniform vec3 uWaterColor;
+                uniform float uDepthStrength;
+                void main() {
+                    float depthFade = exp(-uDepthStrength * vDepth);
+                    vec3 col = mix(uGlowColor, uWaterColor, clamp(vDepth * 0.9, 0.0, 1.0));
+                    col *= (1.0 + 0.35 * vRim);
+                    col *= (1.0 + vPulse);
+                    float a = uOpacity * depthFade;
+                    gl_FragColor = vec4(col, a);
+                }
+            `
+        });
+        const mindMesh = new THREE.LineSegments(mindGeo, mindMat);
+        mindMesh.scale.setScalar(0.94);
+        mindMesh.visible = false; earthGrp.add(mindMesh);
+
+        let mindBuilt = false;
+        const MIND_NODES = 520;
+        const mindNodesPos = new Float32Array(MIND_NODES * 3);
+
+        function initMindNodes(radius = 4.3) {
+            for (let i = 0; i < MIND_NODES; i++) {
+                const u = Math.random(), v = Math.random();
+                const th = u * Math.PI * 2;
+                const ph = Math.acos(2 * v - 1);
+                const r = radius * Math.pow(Math.random(), 0.6);
+                mindNodesPos[i * 3 + 0] = r * Math.sin(ph) * Math.cos(th);
+                mindNodesPos[i * 3 + 1] = r * Math.cos(ph);
+                mindNodesPos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+            }
+        }
+
+        function buildMindNetwork() {
+            const pos = mindGeo.attributes.position.array;
+            for (let i = 0; i < MIND_LINKS; i++) {
+                const a = (Math.random() * MIND_NODES) | 0;
+                const b = (Math.random() * MIND_NODES) | 0;
+                const j = i * 6;
+                pos[j + 0] = mindNodesPos[a * 3 + 0]; pos[j + 1] = mindNodesPos[a * 3 + 1]; pos[j + 2] = mindNodesPos[a * 3 + 2];
+                pos[j + 3] = mindNodesPos[b * 3 + 0]; pos[j + 4] = mindNodesPos[b * 3 + 1]; pos[j + 5] = mindNodesPos[b * 3 + 2];
+            }
+            mindGeo.attributes.position.needsUpdate = true;
+        }
+
+        initMindNodes(4.3);
+
+        const brainGeo = new THREE.IcosahedronGeometry(1.2, 4);
+        const brainMat = new THREE.MeshStandardMaterial({
+            color: 0x88ccff, metalness: 0.0, roughness: 0.45,
+            emissive: new THREE.Color(0.10, 0.35, 0.55), emissiveIntensity: 1.4,
+            transparent: true, opacity: 0.0
+        });
+        const brainCore = new THREE.Mesh(brainGeo, brainMat);
+        brainCore.scale.setScalar(0.88);
+        brainCore.visible = false; earthGrp.add(brainCore);
+
+        const haloMat = new THREE.ShaderMaterial({
+            uniforms: { time: { value: 0.0 }, color: { value: new THREE.Color(0x88ccff) } },
+            vertexShader: `varying vec2 vUv; void main() { vUv = uv; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p; }`,
+            fragmentShader: `uniform float time; uniform vec3 color; varying vec2 vUv; void main() { float dist = length(vUv - 0.5); float pulse = 0.2 + 0.1 * sin(time * 3.0); float alpha = smoothstep(0.5, 0.2, dist) * pulse; gl_FragColor = vec4(color, alpha); }`,
+            transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+        });
+        const halo = new THREE.Mesh(new THREE.RingGeometry(1.5, 2.5, 64), haloMat);
+        halo.rotation.x = Math.PI / 2; brainCore.add(halo);
+
+        // --- FLUTE MESH ---
+        const fluteGeo = new THREE.CylinderGeometry(0.05, 0.05, 3, 32);
+        const fluteMat = new THREE.MeshBasicMaterial({ color: 0xddddff, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending });
+        const flute = new THREE.Mesh(fluteGeo, fluteMat);
+        flute.rotation.z = Math.PI / 2; flute.position.set(30, 1.5, 30); flute.visible = false;
+        scene.add(flute);
+
+        // --- FLUTE RESONANCE WAVE ---
+        const waveGeo = new THREE.RingGeometry(0.2, 0.25, 64);
+        const waveMat = new THREE.MeshBasicMaterial({
+            color: 0xffd28a, transparent: true, opacity: 0.0,
+            blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+        });
+        const fluteWave = new THREE.Mesh(waveGeo, waveMat);
+        fluteWave.position.copy(flute.position);
+        fluteWave.rotation.x = Math.PI / 2;
+        scene.add(fluteWave);
+
+        // --- GOLDEN LIGHT THREAD (Flute -> Brain) ---
+        // Will set points dynamically when objects exist, but brain/flute are static relative to group? 
+        // Flute is in Scene, Brain is in EarthGrp. Need world positions. 
+        // Actually, let's just use the known positions or update in loop.
+        // For static simplicity, we'll assume end points roughly.
+        // Wait, brain moves with earth. Thread needs to update or start simple.
+        // User requested static curve in init. Let's do that, but might need update if Earth moves.
+        // Earth DOES move (rotate). But position is const (30,0,30).
+        // Brain is INSIDE earth group.
+        // Let's create the curve, but we might need to update geometry if things move much.
+        // Implementation:
+        const threadCurve = new THREE.CubicBezierCurve3(
+            flute.position.clone(),
+            flute.position.clone().add(new THREE.Vector3(0, 4, -4)),
+            earthGrp.position.clone().add(new THREE.Vector3(0, 6, 6)),
+            earthGrp.position.clone().add(new THREE.Vector3(0, 0.5, 0))
+        );
+        const threadPts = threadCurve.getPoints(120);
+        const threadGeo = new THREE.BufferGeometry().setFromPoints(threadPts);
+        const threadMat = new THREE.LineBasicMaterial({
+            color: 0xffdca8, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending
+        });
+        const lightThread = new THREE.Line(threadGeo, threadMat);
+        scene.add(lightThread);
+
+        const SIGNAL_COUNT = 300;
+        const sigGeo = new THREE.BufferGeometry();
+        const sigPos = new Float32Array(SIGNAL_COUNT * 3);
+        sigGeo.setAttribute('position', new THREE.BufferAttribute(sigPos, 3));
+        const sigMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.8, transparent: true, blending: THREE.AdditiveBlending });
+        const sigSys = new THREE.Points(sigGeo, sigMat);
+        sigSys.visible = false; earthGrp.add(sigSys);
+
+        const signals = [];
+        for (let i = 0; i < SIGNAL_COUNT; i++) signals.push({ lineIdx: Math.floor(Math.random() * (MIND_LINKS / 2)), t: Math.random(), speed: 0.01 + Math.random() * 0.02 });
+
+        let cosmicBreathActive = false;
+        let cosmicBreathStart = 0;
+        let bloomStart = -1;
+
+        function updateDancer(t, intensity) {
+            const spin = t * 3.0; const cy = Math.sin(t * 2) * 0.5;
+            const armR = 3.0 + Math.sin(t * 0.5);
+            // OPTIMIZATION: Removed allocation inside loop
+
+            const setJ = (i, x, y, z) => { jPosLocal[i * 3] = x; jPosLocal[i * 3 + 1] = y; jPosLocal[i * 3 + 2] = z; };
+            setJ(J.pelvis, 0, cy - 1, 0); setJ(J.chest, 0, cy + 1.5, 0); setJ(J.neck, 0, cy + 2, 0); setJ(J.head, 0, cy + 2.5, 0);
+            setJ(J.lS, -1, cy + 1.8, 0); setJ(J.rS, 1, cy + 1.8, 0);
+            const lHx = Math.sin(t * 1.3) * armR, lHy = 3 + Math.cos(t * 1.3) * 1.5, lHz = Math.cos(t * 1.1) * 2;
+            const rHx = Math.sin(t * 1.3 + Math.PI) * armR, rHy = 3 + Math.cos(t * 1.3 + Math.PI) * 1.5, rHz = Math.cos(t * 1.2) * 2;
+            setJ(J.lH, lHx, lHy, lHz); setJ(J.rH, rHx, rHy, rHz);
+            setJ(J.lE, (jPosLocal[J.lS * 3] + lHx) / 2 - 1, (jPosLocal[J.lS * 3 + 1] + lHy) / 2, (jPosLocal[J.lS * 3 + 2] + lHz) / 2 - 1);
+            setJ(J.rE, (jPosLocal[J.rS * 3] + rHx) / 2 + 1, (jPosLocal[J.rS * 3 + 1] + rHy) / 2, (jPosLocal[J.rS * 3 + 2] + rHz) / 2 + 1);
+            const kY = -2.0 + Math.abs(Math.sin(t * 3));
+            setJ(J.lK, -1, cy + kY, 1); setJ(J.rK, 1, cy + kY, 1);
+            const s = Math.sin(spin), c = Math.cos(spin);
+            for (let i = 0; i < JOINTS; i++) {
+                const x = jPosLocal[i * 3], y = jPosLocal[i * 3 + 1], z = jPosLocal[i * 3 + 2];
+                jPos[i * 3] = x * c - z * s; jPos[i * 3 + 1] = y; jPos[i * 3 + 2] = x * s + z * c;
+            }
+            if (intensity > 0) {
+                trailHands[0].update(jPos[J.lH * 3], jPos[J.lH * 3 + 1], jPos[J.lH * 3 + 2], intensity);
+                trailHands[1].update(jPos[J.rH * 3], jPos[J.rH * 3 + 1], jPos[J.rH * 3 + 2], intensity);
+                trailFeet[0].update(jPos[J.lK * 3], jPos[J.lK * 3 + 1], jPos[J.lK * 3 + 2], intensity);
+                trailFeet[1].update(jPos[J.rK * 3], jPos[J.rK * 3 + 1], jPos[J.rK * 3 + 2], intensity);
+            }
+            const arr = bodyGeo.attributes.position.array;
+            for (let i = 0; i < arr.length; i += 3) {
+                const b = Math.floor(Math.random() * JOINTS);
+                arr[i] = jPos[b * 3] + (Math.random() - 0.5);
+                arr[i + 1] = jPos[b * 3 + 1] + (Math.random() - 0.5);
+                arr[i + 2] = jPos[b * 3 + 2] + (Math.random() - 0.5);
+            }
+            bodyGeo.attributes.position.needsUpdate = true; bodyMat.opacity = intensity;
+        }
+
+        function updateSignals() {
+            const marr = mindGeo.attributes.position.array; const sarr = sigGeo.attributes.position.array;
+            for (let i = 0; i < SIGNAL_COUNT; i++) {
+                let sig = signals[i]; sig.t += sig.speed;
+                if (sig.t > 1) { sig.t = 0; sig.lineIdx = Math.floor(Math.random() * (MIND_LINKS / 2)); }
+                const idx = sig.lineIdx * 6;
+                sarr[i * 3] = lerp(marr[idx], marr[idx + 3], sig.t); sarr[i * 3 + 1] = lerp(marr[idx + 1], marr[idx + 4], sig.t); sarr[i * 3 + 2] = lerp(marr[idx + 2], marr[idx + 5], sig.t);
+            }
+            sigGeo.attributes.position.needsUpdate = true;
+        }
+
+        const setText = (main, sub) => {
+            const m = document.getElementById('main-text'); const s = document.getElementById('sub-text'); const n = document.getElementById('narrative');
+            if (m.innerText !== main) { n.style.opacity = 0; setTimeout(() => { m.innerText = main; s.innerText = sub || ""; n.style.opacity = 1; }, 500); }
+        };
+
+        // Reused temp vectors
+        const _vCamStart = new THREE.Vector3(); const _vCamEnd = new THREE.Vector3(); const _vTarg = new THREE.Vector3(); const _vPos = new THREE.Vector3();
+        const camTarget = new THREE.Vector3(0, 0, 0);
+        const camPos = new THREE.Vector3(0, 5, 40);
+
+        const updateSim = (t) => {
+            camTarget.set(0, 0, 0); // Reset for frame
+
+            // Cosmic Breath Animation
+            if (cosmicBreathActive) {
+                const dt = t - cosmicBreathStart;
+                const duration = 4.0;
+
+                if (dt <= duration) {
+                    // Capture start pos once
+                    if (!window.breathCamStart) window.breathCamStart = camPos.clone();
+
+                    const p = Math.sin((dt / duration) * Math.PI);
+                    bloomPass.strength = 0.8 + p * 0.9;
+                    bloomPass.radius = 0.4 + p * 0.3;
+                    if (milkyWay) milkyWay.material.opacity = 0.42 + p * 0.25;
+
+                    // Non-destructive drift
+                    camPos.z = window.breathCamStart.z + p * 0.6;
+                    camPos.y = window.breathCamStart.y + p * 0.3;
+                } else {
+                    window.breathCamStart = null; // Reset for next time (if looped)
+                    bloomPass.strength = 0.8;
+                    bloomPass.radius = 0.4;
+                    if (milkyWay) milkyWay.material.opacity = 0.42;
+                    cosmicBreathActive = false;
+                }
+            }
+
+            // AUDIO UPDATE
+            Audio.update(t);
+
+            earthGrp.userData.earth.rotation.y += 0.0006;
+            earthGrp.userData.clouds.rotation.y += 0.0011;
+            earthGrp.userData.update(t, sunLight.position);
+            waterMat.uniforms.uTime.value = t;
+            mindMat.uniforms.uTime.value = t; // New Mind Shader
+            waterMat.uniforms.uSunDir.value.copy(sunLight.position).normalize();
+
+            // Starfield Parallax
+            starField.position.x = camera.position.x * 0.1;
+            starField.position.y = camera.position.y * 0.1;
+            milkyWay.rotation.y += 0.00008;
+
+            // Flash Effect
+            // Flash Effect
+            if (Math.abs(t - 5.0) < 0.2) {
+                fadePlane.visible = true;
+                fadeMat.opacity = 0.8 * (1.0 - Math.abs(t - 5.0) / 0.2);
+            } else if (t > 5.2 && t < (CONFIG.KRISHNA_START || 135)) {
+                fadeMat.opacity = 0; fadePlane.visible = false;
+            }
+
+            // Krishna's Flute Integration & Main Phrase
+            const kStart = CONFIG.KRISHNA_START || 130;
+            const kSilence = CONFIG.SILENCE_START || 9999;
+
+            // Trigger Audio roughly when we enter phase
+            // Trigger Audio when we enter phase (or catch up if we skipped)
+            if (t >= kStart && !Audio.krishnaPlayed) {
+                // STEP 3: DISABLE RE-SEEK (User Request: Start from 2:10 handled in init)
+                /* 
+                Audio.krishnaPlayed = true;
+                if (Audio.flute) {
+                    // Sync audio to simulation time
+                    const offset = t - kStart;
+                    // ... logic commented out ...
+                }
+                */
+                Audio.krishnaPlayed = true; // Mark as done so we don't re-enter
+            }
+            if (t > kStart) {
+                // Dim theme
+                if (Audio.theme) Audio.theme.volume = Math.max(0, 0.4 * (1 - (t - kStart) / 5));
+
+                // Show Flute Mesh
+                flute.visible = true;
+
+                // SLOW MOTION VISUALS
+                const slow = 0.15;
+                flute.rotation.y += 0.005 * slow;
+                earthGrp.userData.earth.rotation.y += 0.0004 * slow;
+                mindMat.uniforms.uPulseSpeed.value = 0.6;
+                flute.material.opacity = Math.min(1, (t - kStart) * 0.2);
+
+                // Enhance Visuals
+                mindMat.uniforms.uOpacity.value = 0.6;
+                brainMat.opacity = 1.0;
+                sigMat.size = 1.2;
+                haloMat.uniforms.color.value.set(0xffcc88); // Gold halo
+
+                // --- AUDIO REACTIVITY ---
+                let fluteEnergy = 0;
+
+                // Fallback for when Analyzer is disabled (Local File Mode)
+                if (Audio.analyser && Audio.freqData && false) { // Disabled for now due to CORS
+                    Audio.analyser.getByteFrequencyData(Audio.freqData);
+                    for (let i = 2; i < 10; i++) fluteEnergy += Audio.freqData[i];
+                    fluteEnergy /= (8 * 255);
+                } else {
+                    // Procedural "Fake" Analysis based on timestamps (Visuals match audio roughly)
+                    const relT = t - kStart;
+                    if (relT > 0 && app.isPlaying) {
+                        // Simple sine waves to mimic flute breath
+                        fluteEnergy = 0.3 + 0.2 * Math.sin(relT * 3.0) + 0.1 * Math.sin(relT * 7.0);
+                    }
+                }
+
+                if (true) { // Always update visuals
+                    let s = 1.0 + fluteEnergy * 6.0;
+                    if (s > 6.0) s = 6.0; // Correct clamp
+                    fluteWave.scale.set(s, s, s);
+
+                    flute.scale.setScalar(1 + fluteEnergy * 1.5);
+                    flute.material.opacity = 0.6 + fluteEnergy * 0.4;
+                    // Fix Bloom Runaway: Set base + energy, don't accumulate
+                    bloomPass.strength = 0.8 + fluteEnergy * 1.2;
+                }
+
+                // --- GOLDEN THREAD ANIMATION ---
+                threadMat.opacity = Math.min(threadMat.opacity + 0.01, 0.75);
+                lightThread.rotation.y += 0.0006 * slow;
+
+                // --- SACRED STILLNESS ---
+                const sStart = CONFIG.STILL_START || 9999;
+                const sEnd = CONFIG.STILL_END || 9999;
+                if (t > sStart && t < sEnd) {
+                    bloomPass.strength *= 0.995;
+                    if (milkyWay) milkyWay.material.opacity *= 0.998;
+                }
+            }
+
+            // --- FINAL COSMIC SILENCE FADE ---
+            const finalStart = CONFIG.SILENCE_START || 175;
+            const finalEnd = CONFIG.SILENCE_END || (finalStart + 15);
+
+            if (t > finalStart) {
+                const p = clamp((t - finalStart) / (finalEnd - finalStart), 0, 1);
+
+                // Unified Fade - Non-compounding
+                // Capture initial values once
+                if (!window.fadeState) {
+                    window.fadeState = {
+                        bloom: bloomPass.strength,
+                        fog: scene.fog.density,
+                        mind: mindMat.uniforms.uOpacity.value,
+                        water: waterMat.uniforms.uOpacity.value,
+                        brain: brainMat.opacity,
+                        thread: threadMat.opacity
+                    };
+                }
+                const fs = window.fadeState;
+
+                bloomPass.strength = lerp(fs.bloom, 0.0, p);
+                scene.fog.density = lerp(fs.fog, 0.1, p);
+
+                mindMat.uniforms.uOpacity.value = lerp(fs.mind, 0, p);
+                waterMat.uniforms.uOpacity.value = lerp(fs.water, 0, p);
+                brainMat.opacity = lerp(fs.brain, 0, p);
+                threadMat.opacity = lerp(fs.thread, 0, p);
+
+                // Audio Rules: NO FADE, NO PAUSE for Flute. 
+                if (Audio.theme) Audio.theme.volume = Math.max(0, 0.4 * (1 - p));
+
+                // DO NOT STOP. Let it hold.
+            }
+
+
+
+
+
+            // SHADER TIME UPDATES
+
+            haloMat.uniforms.time.value = t;
+
+            aksaraObj.material.uniforms.uTime.value = t;
+            if (t < 5) {
+                setText("Akṣara", "The Eternal Unmanifest");
+                aksaraObj.visible = true; spark.visible = false; bodySys.visible = false; cosmosObj.visible = false; galPlane.visible = false; blackHole.visible = false; earthGrp.visible = false; mindMesh.visible = false; waterMesh.visible = false; brainCore.visible = false; sigSys.visible = false; flute.visible = false;
+
+            }
+            else if (t < 15) {
+                const lt = (t - 5) / 10;
+                setText("Prakṛti Awakens", "A Spark of Divine Feminine Light");
+                aksaraObj.visible = true; spark.visible = true; spark.position.set(0, lerp(0, 5, lt), 0); spark.scale.setScalar(1 + lt * 5); aksaraObj.material.uniforms.uColor.value.setScalar(1.0 - lt);
+                // Trigger One-shot chime
+                if (t > 5.01 && t < 5.05) Audio.playChime(1046, 3);
+            }
+            else if (t < 50) {
+                setText("The Cosmic Tandava", "Rhythm Shapes Existence");
+                spark.visible = false; aksaraObj.visible = false; bodySys.visible = true; updateDancer(t, 1.0); camPos.set(Math.sin(t * 0.2) * 40, 10, Math.cos(t * 0.2) * 40);
+
+            }
+            else if (t < 80) {
+                const lt = (t - 50) / 30;
+                setText("Galaxies Born of Her Spin", "Billions of Stars Ignite");
+                cosmosObj.visible = true; galPlane.visible = true; blackHole.visible = true;
+                cosmosObj.material.opacity = smoothstep(0, 0.5, lt);
+                galPlane.material.opacity = smoothstep(0, 0.85, lt);
+                const rot = t * 0.1; cosmosObj.rotation.y = rot; galPlane.rotation.z = rot;
+                updateDancer(t, 1.0 - lt * 0.5); camPos.set(0, 80, 140);
+
+                // Cosmic Breath Trigger
+                if (t > 50 && t < 51 && !cosmicBreathActive) {
+                    cosmicBreathActive = true;
+                    cosmicBreathStart = t;
+                }
+
+            }
+            else if (t < 135) {
+                const lt = (t - 80) / 55; // Normalized time for this 55s block
+                cosmosObj.visible = true; galPlane.visible = true; blackHole.visible = true; earthGrp.visible = true; mindMesh.visible = true; waterMesh.visible = true;
+                cosmosObj.rotation.y = t * 0.1; galPlane.rotation.z = t * 0.1;
+                const earthWorldPos = earthGrp.position.clone();
+                fadePlane.visible = false;
+                document.getElementById('titleText').style.opacity = 0;
+
+                if (lt < 0.2) {
+                    const st = lt / 0.2;
+                    _vCamStart.set(0, 80, 140);
+                    _vCamEnd.copy(earthWorldPos).add(_vPos.set(0, 0, 15));
+                    const sst = st * st * (3 - 2 * st);
+                    camPos.lerpVectors(_vCamStart, _vCamEnd, sst);
+                    camPos.x += Math.sin(t * 0.1) * 5;
+                    camTarget.lerpVectors(_vTarg.set(0, 0, 0), earthWorldPos, sst);
+
+                    setText("Creating Earth", "Matter Coalesces");
+                    earthGrp.scale.setScalar(smoothstep(0, 1, st));
+                    waterMesh.visible = false; mindMesh.visible = false; brainCore.visible = false; sigSys.visible = false;
+                    bloomPass.strength = 1.0 + st;
+                } else {
+                    setText("From Water to Mind", "Reflecting Consciousness");
+                    const st = (lt - 0.2) / 0.8;
+                    const angle = t * 0.2; const r = lerp(15, 25, st);
+                    camPos.x = earthWorldPos.x + r * Math.cos(angle); camPos.z = earthWorldPos.z + r * Math.sin(angle); camPos.y = earthWorldPos.y + lerp(0, 10, Math.sin(st * 3));
+                    camTarget.copy(earthWorldPos);
+
+                    waterMesh.visible = true;
+                    // Adjusted TimeSync: Water Rise 95s
+                    const waterTime = clamp((t - 95.0) / 15.0, 0, 1);
+                    waterMat.uniforms.uOpacity.value = lerp(0.0, 0.48, waterTime);
+                    waterMesh.scale.setScalar(lerp(0.2, 1.0, waterTime));
+
+                    if (t > 95 && t < 100) bloomPass.strength = 4.0; else bloomPass.strength = lerp(1.8, 1.2, st);
+
+                    // P3 & P4 (Mind & Brain)
+                    const mt = clamp((t - 105) / 10, 0, 1);
+                    if (mt > 0.01) {
+                        mindMesh.visible = true;
+                        mindMesh.rotation.y += 0.002;
+                        mindMat.uniforms.uOpacity.value = lerp(0.0, 0.4, mt);
+
+                        if (mt > 0.08 && !mindBuilt) { buildMindNetwork(); mindBuilt = true; }
+                        if (mt < 0.02) mindBuilt = false;
+
+                        // Refraction wobble
+                        mindMesh.position.set(
+                            Math.sin(t * 1.6) * 0.015,
+                            Math.sin(t * 1.1 + 1.3) * 0.015,
+                            Math.sin(t * 1.3 + 2.2) * 0.015
+                        );
+
+                        // Brain Core
+                        const bt = clamp((t - 110) / 8, 0, 1);
+                        if (bt > 0.01) {
+                            brainCore.visible = true;
+                            brainMat.opacity = lerp(0.0, 0.7, bt);
+                            const bp = 0.65 + 0.35 * Math.sin(t * 2.4);
+                            brainMat.emissiveIntensity = 1.1 + 0.8 * bp;
+                            brainCore.scale.setScalar(1 + 0.03 * Math.sin(t * 1.7));
+                            brainCore.rotation.y += 0.002;
+                            bloomPass.strength = lerp(1.5, 2.5, 0.5 + 0.5 * Math.sin(t * 3.0));
+                            sigSys.visible = true; updateSignals();
+                            sigMat.opacity = 0.55 + 0.35 * mt;
+                            sigMat.size = 1.4 + 1.2 * mt;
+                            setText("Consciousness Awakens", "The Universe Knows Itself");
+                        }
+                    } else { mindMesh.visible = false; brainCore.visible = false; sigSys.visible = false; }
+                }
+            } else if (t < 150) { // Krishna text buffer
+                setText("Krishna’s Breath of Creation", "The Flute That Stirred All into Being");
+                // Maintain scene state
+                brainCore.visible = true; mindMesh.visible = true; sigSys.visible = true; waterMesh.visible = true;
+                brainCore.rotation.y += 0.002;
+                mindMesh.rotation.y += 0.002;
+            } else {
+                // Phase 5
+                const ft = (t - 150) / 15.0;
+                brainCore.visible = true; mindMesh.visible = true; sigSys.visible = true; waterMesh.visible = true;
+                brainCore.scale.setScalar(0.88 * (1 + 0.3 * Math.sin(t * 3.0)));
+                brainCore.rotation.y += 0.002;
+
+                // Optimized Vector Usage
+                const earthObjPos = _vPos.set(30, 0, 30);
+                const start = _vCamStart.copy(earthObjPos).add(_vTarg.set(0, 10, 25));
+                const end = _vCamEnd.set(0, 50, 100);
+
+                camPos.lerpVectors(start, end, ft);
+                camTarget.lerpVectors(earthObjPos, _vTarg.set(0, 0, 0), ft);
+
+                setText("", "");
+                fadePlane.visible = true;
+                fadeMat.opacity = Math.pow(ft, 2);
+                if (ft > 0.5) document.getElementById('titleText').style.opacity = 1; else document.getElementById('titleText').style.opacity = 0;
+            }
+            camera.position.lerp(camPos, 0.05); controls.target.lerp(camTarget, 0.05); controls.update(); composer.render();
+        };
+
+        const loop = () => {
+            requestAnimationFrame(loop);
+
+            if (app.isPlaying) {
+                // FIXED: Decoupled Logic - Run Video Always
+                app.time += 0.016;
+
+                // Loop / Clamp
+                if (app.time >= CONFIG.duration) {
+                    app.isPlaying = false;
+                    app.time = CONFIG.duration;
+                    document.getElementById('btn-play').innerText = "REPLAY";
+                }
+
+                const pct = (app.time / CONFIG.duration) * 100;
+                document.getElementById('timeline-fill').style.width = pct + '%';
+
+                const m = Math.floor(app.time / 60); const s = Math.floor(app.time % 60);
+                const dm = Math.floor(CONFIG.duration / 60); const ds = Math.floor(CONFIG.duration % 60);
+                document.getElementById('time-display').innerText = `${m}:${s.toString().padStart(2, '0')} / ${dm}:${ds.toString().padStart(2, '0')}`;
+
+                // --- COSMIC SILENCE LOGIC (User Req #5) ---
+                if (CONFIG.SILENCE_START && app.time >= CONFIG.SILENCE_START) {
+                    const dur = CONFIG.SILENCE_END - CONFIG.SILENCE_START;
+                    const p = clamp01((app.time - CONFIG.SILENCE_START) / dur);
+
+                    // Fade Visuals to Black
+                    fadePlane.visible = true;
+                    fadeMat.opacity = p; // 0 to 1
+
+                    // Music fades naturally or via volume automation if needed, but per request "flute finishes naturally".
+                    // We just ensure screen goes black.
+                    if (p >= 1.0 && app.isPlaying) {
+                        // End of show
+                        app.isPlaying = false;
+                        document.getElementById('btn-play').innerText = "REPLAY";
+                        Audio.flute.pause(); // Ensure clean stop
+                    }
+                }
+
+                try {
+                    updateSim(app.time);
+                } catch (e) {
+                    console.error("FATAL SIM ERROR", e);
+                    app.isPlaying = false;
+                    // Show user error overlay
+                    const err = document.createElement('div');
+                    err.style.cssText = "position:fixed; top:0; left:0; width:100%; background:red; color:white; font-size:20px; padding:20px; z-index:99999;";
+                    err.innerText = "CRASH: " + e.message;
+                    document.body.appendChild(err);
+                }
+
+            } else {
+                if (!app.loaded) { updateSim(0); app.loaded = true; document.getElementById('loading').style.opacity = 0; setTimeout(() => document.getElementById('loading').style.display = 'none', 500); }
+                composer.render();
+            }
+        };
+        loop();
+
+        // --- DEBUG DASHBOARD (HIDDEN) ---
+        const DEBUG = false;
+        if (DEBUG) { /* Debug code omitted for safety */ }
+
+        document.getElementById('btn-start').onclick = async () => {
+            console.log("Start Clicked (Cinematic Start)");
+
+            // 1. UI Hide
+            document.getElementById('btn-play').innerText = "PAUSE";
+            fadePlane.visible = false;
+            fadeMat.opacity = 0;
+            document.getElementById('titleText').style.opacity = 0;
+            document.getElementById('overlay-start').style.opacity = 0;
+            setTimeout(() => document.getElementById('overlay-start').style.display = 'none', 1000);
+
+            // 2. State Reset
+            app.isPlaying = true;
+            app.time = 0;
+            Audio.krishnaPlayed = false;
+
+            // 3. Audio Start
+            Audio.init();
+            try {
+                if (Audio.ctx && Audio.ctx.state === "suspended") await Audio.ctx.resume();
+
+                // SYNC START
+                Audio.flute.pause();
+                Audio.flute.currentTime = 0;
+                Audio.flute.volume = 1.0;
+                Audio.flute.muted = false;
+
+                await Audio.flute.play();
+                console.log("Audio Started @ 0s");
+            } catch (e) {
+                console.error("Audio Start Failed:", e);
+                alert("Audio Blocked. Click page/Play button interaction required.");
+            }
+        };
+        // Play/Pause (Patch D)
+        document.getElementById('btn-play').onclick = async () => {
+            const btn = document.getElementById('btn-play');
+            // Check intended state based on current flag
+            if (app.isPlaying) {
+                // USER WANTS TO PAUSE
+                app.isPlaying = false;
+                Audio.flute.pause();
+                btn.innerText = "PLAY";
+            } else {
+                // USER WANTS TO RESUME
+                app.isPlaying = true;
+                if (Audio.ctx && Audio.ctx.state === "suspended") await Audio.ctx.resume();
+
+                try {
+                    await Audio.flute.play();
+                } catch (e) {
+                    console.warn("Resume failed", e);
+                    // If resume fails, toggle state back to pause to avoid desync
+                    app.isPlaying = false;
+                    btn.innerText = "PLAY";
+                }
+                btn.innerText = "PAUSE";
+            }
+        };
+
+        document.getElementById('timeline-container').onclick = (e) => { const rect = document.getElementById('timeline-container').getBoundingClientRect(); app.time = clamp01((e.clientX - rect.left) / rect.width) * CONFIG.duration; updateSim(app.time); };
+        window.onresize = () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); composer.setSize(window.innerWidth, window.innerHeight); };
+    </script>
+</body>
+
+</html>
